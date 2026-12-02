@@ -1,48 +1,82 @@
-def replace_value(values, index, new_value):
-    values[index] = new_value
-    return None
+stock = {"popcorn": 6, "juice": 9, "nachos": 5, "candy": 8}
 
-def find_first(values, target):
-    for i in range(len(values)):
-        if values[i] == target:
-            return i
-    return -1
 
-def summarize(values):
-    stats_record = (min(values), max(values), sum(values))
-    return stats_record
+def read_amount(text):
+    cleaned = text.strip()
+    if not cleaned.isdigit():
+        raise ValueError("amount must be a whole number")
+    amount = int(cleaned)
+    if amount < 1 or amount > 10:
+        raise ValueError("amount must be from 1 to 10")
+    return amount
 
-days = int(input("Enter the number of days: "))
-original = []
-for _ in range(days):
-    hours = int(input("Enter machine use time in hours: "))
-    original.append(hours)
 
-updated = original[:]
+def sell(stock, snack, amount):
+    left = stock[snack]
+    if amount > left:
+        raise ValueError(f"only {left} left")
+    stock[snack] = left - amount
 
-index = int(input("Enter the index to correct: "))
-new_value = int(input("Enter the new number of hours: "))
-replace_value(updated, index, new_value)
 
-target = int(input("Enter the number of hours to search for: "))
-first_index = find_first(updated, target)
-matching_count = updated.count(target)
+def handle_line(stock, line):
+    if line.count(":") != 1:
+        raise ValueError("use the format 'snack: amount'")
+    raw_snack, raw_amount = line.split(":")
+    snack = raw_snack.strip().lower()
+    amount = read_amount(raw_amount)
+    sell(stock, snack, amount)
+    sale_record = (snack, amount)
+    return sale_record
 
-stats_record = summarize(updated)
-minimum, maximum, total = stats_record
 
-sorted_list = sorted(updated)
+stock_copy = stock.copy()
+sold = {}
+accepted = 0
+rejected = 0
 
-print(f"Original: {original}")
-print(f"Updated: {updated}")
-print(f"Sorted: {sorted_list}")
-print(f"Minimum machine use time: {minimum} hours")
-print(f"Maximum machine use time: {maximum} hours")
-print(f"Total machine use time: {total} hours")
+while True:
+    sale = input("Enter a sale: ")
+    if sale.strip().lower() == "done":
+        break
 
-if first_index == -1:
-    print("Target not found")
+    try:
+        sale_record = handle_line(stock_copy, sale)
+        snack, amount = sale_record
+    except ValueError as error:
+        rejected += 1
+        print(f"{sale} -> {error}")
+    except KeyError as error:
+        rejected += 1
+        print(f"{sale} -> unknown snack {error}")
+    else:
+        sold[snack] = sold.get(snack, 0) + amount
+        accepted += 1
+        print(f"{sale} -> sold")
+
+print(f"Accepted sales: {accepted}")
+print(f"Rejected sales: {rejected}")
+
+if len(sold) == 0:
+    print("Sold: none")
 else:
-    print(f"First matching index: {first_index}")
+    print("Sold:")
+    for snack, portions in sold.items():
+        print(f"  {snack}: {portions}")
 
-print(f"Matching values: {matching_count}")
+    best_snack = ""
+    best_portions = 0
+    for snack, portions in sold.items():
+        if portions > best_portions:
+            best_portions = portions
+            best_snack = snack
+    print(f"Best seller: {best_snack} ({best_portions} portions)")
+
+out_of_stock = []
+for snack, left in stock_copy.items():
+    if left == 0:
+        out_of_stock.append(snack)
+
+if len(out_of_stock) == 0:
+    print("Out of stock: none")
+else:
+    print(f"Out of stock: {', '.join(out_of_stock)}")
